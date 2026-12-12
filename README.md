@@ -1,4 +1,4 @@
-# Кредитный скоринг — отчёт по hw.ipynb
+# Кредитный скоринг — отчёт по current_version.ipynb
 
 Отчёт описывает ноутбук `current_version.ipynb`: задачу, данные, шаги предобработки, построенные модели, результаты экспериментов и выводы.
 
@@ -144,6 +144,12 @@ Gradient Boosting или CatBoost; если критична интерпрет�
 применён `SMOTE` (Synthetic Minority Over-sampling Technique) только к обучающей выборке после
 препроцессинга. До SMOTE в train было `[20378, 5686]`, после — `[20378, 20378]`.
 
+Технически это реализовано через `imblearn.pipeline.Pipeline` (`prep → smote → clf`): на `fit()` цепочка
+выполняется целиком, а на `predict()` шаг `smote` пропускается, поэтому утечки нет по построению. Та же
+схема корректно работает в `GridSearchCV` — SMOTE переобучается внутри каждого фолда, не подмешивая
+синтетику в валидацию. Метрики при этом полностью совпадают с ручным вариантом (`fit_resample` +
+`X_test_processed`), что подтверждено прогоном на исходном датасете.
+
 Влияние SMOTE на все модели шага 10 (тест):
 
 | Модель | F1 без | F1 со | Recall без | Recall со | Precision без | Precision со |
@@ -257,8 +263,9 @@ SMOTE — инструмент для моделей, чувствительны
 pip install --upgrade kagglehub[pandas-datasets] imbalanced-learn catboost -q
 ```
 
-Далее достаточно последовательно выполнить все ячейки `hw.ipynb`: данные загружаются из Kaggle через
-`kagglehub`, а модели используют стандартный набор `scikit-learn` (`KNeighborsClassifier`,
+Далее достаточно последовательно выполнить все ячейки `current_version.ipynb`: данные загружаются из Kaggle
+через `kagglehub`, а модели используют стандартный набор `scikit-learn` (`KNeighborsClassifier`,
 `LogisticRegression`, `RandomForestClassifier`, `GradientBoostingClassifier`,
 `HistGradientBoostingClassifier`, `AdaBoostClassifier`, `Pipeline`, `ColumnTransformer`,
-`GridSearchCV`), `catboost.CatBoostClassifier` и `imblearn.over_sampling.SMOTE`.
+`GridSearchCV`), `catboost.CatBoostClassifier`, `imblearn.over_sampling.SMOTE` и
+`imblearn.pipeline.Pipeline` (пайплайн с поддержкой ресемплинга).
